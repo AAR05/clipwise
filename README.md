@@ -25,9 +25,11 @@
 
 ---
 
-## Install (Windows 10/11, about 2 minutes)
+## Install (about 2 minutes)
+Clipwise runs on **Windows 10/11** and **macOS**. You need [Python 3.11 or newer](https://www.python.org/downloads/).
 
-**You need:** Windows 10 or 11 and [Python 3.11 or newer](https://www.python.org/downloads/). In the Python installer, tick **"Add python.exe to PATH"**.
+### Windows
+In the Python installer, tick **"Add python.exe to PATH"**. Then in PowerShell:
 
 ```powershell
 git clone https://github.com/AAR05/clipwise.git
@@ -42,39 +44,71 @@ No git? Use **Code → Download ZIP** on GitHub, unzip it, and run the same comm
 
 A **C** icon appears in the system tray (bottom-right; it may be under the **^** arrow) with a "Clipwise is on" notification. Open [`demo.txt`](demo.txt), copy any line, and press **Alt+1**.
 
-### Run it without a terminal, and at startup
 - **No console window:** run `.venv\Scripts\pythonw.exe app.py` instead of `python app.py`.
 - **Start with Windows:** press **Win+R**, type `shell:startup`, Enter. In that folder, right-click → **New → Shortcut** and paste the line below (change the path to where you put Clipwise):
   ```
   "C:\path\to\clipwise\.venv\Scripts\pythonw.exe" "C:\path\to\clipwise\app.py"
   ```
 
+### macOS
+Install Python from [python.org](https://www.python.org/downloads/macos/) or with `brew install python`. Then in Terminal:
+
+```bash
+git clone https://github.com/AAR05/clipwise.git
+cd clipwise
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+A **C** icon appears in the **menu bar** (top-right). Clipwise has no Dock icon. Copy any line from [`demo.txt`](demo.txt) and press **⌥1** (Option+1).
+
+- **No permissions needed.** The ⌥1–3 shortcuts use the system's hotkey service, so macOS won't ask for Accessibility or Input Monitoring access.
+- **Keep it running without Terminal:** `nohup .venv/bin/python app.py >/dev/null 2>&1 &` (run it from the `clipwise` folder).
+- **Start at login:** run this once from the `clipwise` folder. It creates a login agent for your user only:
+  ```bash
+  mkdir -p ~/Library/LaunchAgents && cat > ~/Library/LaunchAgents/com.clipwise.plist <<EOF
+  <?xml version="1.0" encoding="UTF-8"?>
+  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+  <plist version="1.0"><dict>
+    <key>Label</key><string>com.clipwise</string>
+    <key>ProgramArguments</key><array><string>$PWD/.venv/bin/python</string><string>$PWD/app.py</string></array>
+    <key>RunAtLoad</key><true/>
+  </dict></plist>
+  EOF
+  launchctl load ~/Library/LaunchAgents/com.clipwise.plist
+  ```
+  To undo it: `launchctl unload ~/Library/LaunchAgents/com.clipwise.plist && rm ~/Library/LaunchAgents/com.clipwise.plist`
+
 ### Check it works (optional)
-```powershell
+```
 python test_detect.py    # every detector + the cases that must stay silent + the speed budget
 python test_ai.py        # AI backends against a fake streaming server
 python test_custom.py    # your own actions: matching, safety, reload, errors
+python test_app.py       # the real card on this OS: shows, hotkeys register and release, actions run
 ```
+These run automatically on Windows and macOS for every change (GitHub Actions).
 
 ---
 
 ## Using it
 - **Copy normally.** If Clipwise understands the text, a card slides in at the bottom-right. If it doesn't, nothing happens, on purpose.
-- **Alt+1 / Alt+2 / Alt+3** run the card's buttons, or click them. The keys are only active while a card is showing, so they never clash with your other apps the rest of the time.
+- **Alt+1 / Alt+2 / Alt+3** (Mac: **⌥1 / ⌥2 / ⌥3**) run the card's buttons, or click them. The keys are only active while a card is showing, so they never clash with your other apps the rest of the time.
 - The card **never steals focus**, so you can keep typing. It fades out after about 7 seconds, and **hovering over it** keeps it open.
-- **Tray menu** (right-click the C icon):
+- **Menu** (right-click the C icon on Windows, click it in the Mac menu bar):
 
 | Item | Does |
 |---|---|
 | Pause / Resume | Stop watching the clipboard (for screen-sharing or sensitive work) |
 | AI settings… | Choose an AI backend for errors, translation and TL;DR (below) |
-| Custom actions… | Open your own rules file in Notepad (below) |
+| Custom actions… | Open your own rules file in Notepad / TextEdit (below) |
 | Quit | Exit Clipwise |
 
 ---
 
 ## AI: bring any key, or run it locally
-Only three actions use AI (explain an error, translate, TL;DR). **Everything else works offline with no setup.** Open **tray → AI settings…**, pick a provider, then press **Test** and **Save**:
+Only three actions use AI (explain an error, translate, TL;DR). **Everything else works offline with no setup.** Open **Clipwise menu → AI settings…**, pick a provider, then press **Test** and **Save**:
 
 | Option | Setup |
 |---|---|
@@ -98,7 +132,7 @@ Three things made it usable. Each was found by measuring:
 ---
 
 ## Add your own actions
-Got a copy-paste habit Clipwise doesn't know? Teach it in a few lines of `~/.clipwise-actions.toml` (**tray → Custom actions…** creates it from [`actions.example.toml`](actions.example.toml) and opens it):
+Got a copy-paste habit Clipwise doesn't know? Teach it in a few lines of `~/.clipwise-actions.toml` (**Clipwise menu → Custom actions…** creates it from [`actions.example.toml`](actions.example.toml) and opens it):
 
 ```toml
 [[rule]]
@@ -120,7 +154,7 @@ actions = [
 | `actions` | Up to 3 buttons. Each has a `label` and either `open` (a link) or `copy` (text for the clipboard) |
 | `name`, `icon` | The card's tag and emoji |
 
-- **Saving the file reloads it instantly.** A broken rule shows a tray message, and the built-in actions keep working.
+- **Saving the file reloads it instantly.** A broken rule shows a notification, and the built-in actions keep working.
 - Your rules run **before** the built-in ones, so a rule wins if both match.
 - **Safe by design:** a rule must match the whole clip, so it can't fire inside a paragraph or on a password. Links can only be `https`, `http`, `mailto` or `tel`, never a file or program. Copied values are URL-encoded, so a clip can't change where a link goes.
 
@@ -138,7 +172,7 @@ actions = [
 An assistant that's slow or interrupts for nothing gets uninstalled within a day. So the engine is built around four rules:
 1. **A speed budget.** Every detector is local and deterministic: **0.1 ms average, under 3 ms worst case** (measured in `test_detect.py`, which fails if any case goes over 50 ms). The ~1 s date-parser import is warmed off the hot path at startup.
 2. **Silence is a feature.** Plain sentences, URLs, code, IDs and dates like `2026-12-19` produce *no card*. The tests check the silent cases as well as the positive ones.
-3. **Private by design.** Password-manager copies are skipped by reading the Windows clipboard-exclusion flags. Password- and API-key-shaped strings are never inspected. **Copied text never leaves the machine until you press a key**: a link action opens it in your browser, and an AI action sends it to the provider you chose (with a local model, it stays on the machine).
+3. **Private by design.** Password-manager copies are skipped by reading the flags they set (Windows clipboard-exclusion formats, macOS concealed/transient pasteboard types). Password- and API-key-shaped strings are never inspected. **Copied text never leaves the machine until you press a key**: a link action opens it in your browser, and an AI action sends it to the provider you chose (with a local model, it stays on the machine).
 4. **The card stays out of your way.** It never takes focus, the Alt+1/2/3 hotkeys exist only while the card is on screen, it fades out by itself, and it pauses while you hover over it.
 
 ---
@@ -146,9 +180,9 @@ An assistant that's slow or interrupts for nothing gets uninstalled within a day
 ## Troubleshooting
 | Problem | Fix |
 |---|---|
-| No card appears | Check the tray menu says **Pause** (not Resume). Copies from password managers are ignored on purpose, and so is text that only looks like a password. |
-| Alt+1 does nothing | Another app may own that shortcut while the card is up. Click the button instead. |
-| "Set up AI first" | Only AI actions need setup: **tray → AI settings…** |
+| No card appears | Check the Clipwise menu says **Pause** (not Resume). Copies from password managers are ignored on purpose, and so is text that only looks like a password. |
+| Alt+1 / ⌥1 does nothing | Another app may own that shortcut while the card is up. Click the button instead. |
+| "Set up AI first" | Only AI actions need setup: **Clipwise menu → AI settings…** |
 | "Can't reach …" | The local server or FreeLLMAPI app isn't running. Start it, then press **Test**. |
 | "The model took too long" | The local model is still loading or doesn't fit in free memory. Close some apps or use a smaller model. |
 | Currency looks slightly off | Live rates load at startup. Offline, Clipwise falls back to built-in rates. |
@@ -162,7 +196,7 @@ An assistant that's slow or interrupts for nothing gets uninstalled within a day
 Clipwise keeps no clipboard history and sends no telemetry. Its only automatic network call is fetching currency rates at startup (from open.er-api.com, with nothing about you in it). Copied text leaves the machine only when you press an action for it.
 
 ## Uninstall
-Quit from the tray, delete the `clipwise` folder, delete the two files above, and remove the startup shortcut if you made one.
+Quit from the Clipwise menu, delete the `clipwise` folder, delete the two files above, and remove the startup shortcut (Windows) or login agent (macOS, see above) if you made one.
 
 ## License
 Copyright © 2026 AAR05. **All rights reserved.** The source is public so it can be reviewed. You may not use, copy, modify or distribute it without written permission.

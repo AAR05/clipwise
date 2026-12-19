@@ -1,3 +1,4 @@
 PySide6
 anthropic
 dateparser
+pyobjc-framework-Cocoa; sys_platform == "darwin"
