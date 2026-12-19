@@ -1,0 +1,36 @@
+# Clipwise custom actions: your own "copy this -> do that" shortcuts.
+# Tray icon -> "Custom actions…" opens your copy (~/.clipwise-actions.toml). Saving it reloads instantly.
+#
+# match    a regular expression that must match the WHOLE copied text
+# preview  what the card says it understood; {0} = whole match, {1} {2}... = groups, {name} = (?P<name>...) groups
+# actions  up to 3 buttons (Alt+1/2/3). Each has a label and either
+#          open = a link (https://, http://, mailto: or tel: only; inserted values are URL-encoded), or
+#          copy = text to put on the clipboard
+# Your rules run before the built-in ones, so a rule wins if both match.
+
+[[rule]]
+name = "Flight"
+icon = "✈️"
+match = '(?P<airline>AI|6E|UK|SG|QP|IX|EK|QR|BA|LH)\s?(?P<num>\d{2,4})'    # 6E 2134, AI302, EK 501
+preview = "Flight {airline} {num}"
+actions = [
+  { label = "Flight status", open = "https://www.google.com/search?q={airline}{num}+flight+status" },
+]
+
+[[rule]]
+name = "Amazon product"
+icon = "🛍️"
+match = 'B0[A-Z0-9]{8}'                                                   # ASIN, e.g. B0CHX1W1XY
+actions = [
+  { label = "Open on Amazon", open = "https://www.amazon.in/dp/{0}" },
+]
+
+[[rule]]
+name = "GitHub issue"
+icon = "🐙"
+match = '([\w.-]+/[\w.-]+)#(\d+)'                                         # owner/repo#123
+preview = "{1} issue #{2}"
+actions = [
+  { label = "Open issue", open = "https://github.com/{1}/issues/{2}" },
+  { label = "Copy link", copy = "https://github.com/{1}/issues/{2}" },
+]

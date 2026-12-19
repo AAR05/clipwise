@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.clipwise.json
+.env
+PITCH.md
+.venv/

@@ -1,0 +1,21 @@
+CLIPWISE DEMO SHEET — select a line, Ctrl+C, then Alt+1. Nothing else.
+
+Flat 402, Lotus Tower, 12th Main Road, Indiranagar, Bengaluru 560038
+Dentist next Friday at 4:30pm
+$49.99
+1299*3 + 18%
+98765 43210
+EE123456789IN
+5 ft 11 in
+KeyError: 'u_1042'
+明天下午三点在公司开会
+
+Silence test (no card should appear — this is the point):
+Thanks, sounds good!
+Tr0ub4dor&3xyz
+https://github.com
+
+Your own actions (tray -> Custom actions..., file: ~/.clipwise-actions.toml):
+6E 2134
+B0CHX1W1XY
+AAR05/clipwise#1
