@@ -96,6 +96,7 @@ These run automatically on Windows and macOS for every change (GitHub Actions).
 - **Copy normally.** If Clipwise understands the text, a card slides in at the bottom-right. If it doesn't, nothing happens, on purpose.
 - **Alt+1 / Alt+2 / Alt+3** (Mac: **⌥1 / ⌥2 / ⌥3**) run the card's buttons, or click them. The keys are only active while a card is showing, so they never clash with your other apps the rest of the time.
 - The card **never steals focus**, so you can keep typing. It fades out after about 7 seconds, and **hovering over it** keeps it open.
+- **Stop an AI answer** you don't need: press **Alt+1 / ⌥1** (the **Stop** button) while it's writing, or close the card. What came in so far stays copyable. Copying something new also stops it.
 - **Menu** (right-click the C icon on Windows, click it in the Mac menu bar):
 
 | Item | Does |
@@ -103,7 +104,7 @@ These run automatically on Windows and macOS for every change (GitHub Actions).
 | Pause / Resume | Stop watching the clipboard (for screen-sharing or sensitive work) |
 | AI settings… | Choose an AI backend for errors, translation and TL;DR (below) |
 | Custom actions… | Open your own rules file in Notepad / TextEdit (below) |
-| Quit | Exit Clipwise |
+| Quit Clipwise | Stops everything at once, including an AI answer still loading, and exits |
 
 ---
 
@@ -185,6 +186,7 @@ An assistant that's slow or interrupts for nothing gets uninstalled within a day
 | "Set up AI first" | Only AI actions need setup: **Clipwise menu → AI settings…** |
 | "Can't reach …" | The local server or FreeLLMAPI app isn't running. Start it, then press **Test**. |
 | "The model took too long" | The local model is still loading or doesn't fit in free memory. Close some apps or use a smaller model. |
+| Clipwise is stuck or won't quit | Windows: Task Manager → find **Python** → End task, or run `taskkill /f /im pythonw.exe /im python.exe` (this also closes other Python programs). Mac: `pkill -f clipwise/app.py` |
 | Currency looks slightly off | Live rates load at startup. Offline, Clipwise falls back to built-in rates. |
 
 ## Your data

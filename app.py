@@ -68,6 +68,8 @@ class AIWorker(QThread):
     def run(self):
         try:
             for t in ai.stream(self.task, self.text, self.cfg):
+                if self.isInterruptionRequested():
+                    break  # leaving the loop closes the stream, which closes the connection, so the model stops too
                 self.chunk.emit(t)
         except ai.AIError as e:
             self.failed.emit(str(e))
@@ -174,6 +176,7 @@ class Card(QWidget):
         self.on_copy = on_copy
         self.actions, self.text, self.worker, self.hotkeys_on = [], "", None, False
         self.hotkey_ok = []  # did each Alt/⌥+1..3 register? (another app may own the combo)
+        self.stopping = set()  # stopped AI workers, kept alive until their thread actually ends
         self.mac_keys = MacHotkeys(self.run) if MAC else None
         self.hovered = self.busy = False
         self.saved = 0
@@ -218,6 +221,7 @@ class Card(QWidget):
 
     # ----- lifecycle -----
     def present(self, s: detect.Suggestion, text: str):
+        self.cancel_ai()  # a new copy replaces any answer still streaming
         self.text, self.busy = text, False
         self.kind.setText(f"{s.icon}  {s.kind.upper()}")
         self.preview.setText(s.preview)
@@ -236,6 +240,7 @@ class Card(QWidget):
         self.tick.start()
 
     def dismiss(self):
+        self.cancel_ai()
         self.tick.stop()
         self._hotkeys(False)
         self._fade(0, then=self.hide)
@@ -297,6 +302,28 @@ class Card(QWidget):
             self._done("Copied ✓  — just paste")
         elif a.kind == "ai":
             self._ask_ai(a.payload)
+        elif a.kind == "stop":
+            self.stop_ai()
+
+    def cancel_ai(self):
+        """Detach the running AI request: no more text reaches the card, and its thread ends at the next chunk."""
+        w, self.worker = self.worker, None
+        if w is None or not w.isRunning():
+            return
+        w.requestInterruption()
+        for sig in (w.chunk, w.failed, w.finished):
+            sig.disconnect()
+        self.stopping.add(w)
+        w.finished.connect(lambda w=w: self.stopping.discard(w))
+
+    def stop_ai(self):
+        self.cancel_ai()
+        self.busy = False
+        self.remaining = LIFETIME_MS
+        partial = self.result.text().strip()
+        has_text = partial and partial != "Thinking…"
+        self._set_actions([detect.Action("Copy answer", "copy", partial)] if has_text else [])
+        self.footer.setText("Stopped" + (f". {KEY}1 copies what's there" if has_text else ""))
 
     def _done(self, msg):
         self.saved += 1
@@ -310,8 +337,8 @@ class Card(QWidget):
         self.bar.setValue(LIFETIME_MS)
         self.result.setText("Thinking…")
         self.result.show()
-        self._set_actions([])
-        self.footer.setText("Reading it for you…")
+        self._set_actions([detect.Action("Stop", "stop", "")])
+        self.footer.setText(f"Reading it for you… {KEY}1 stops")
         self.adjustSize()
         self._place()
         first = [True]
@@ -326,15 +353,20 @@ class Card(QWidget):
 
         def on_end():
             self.busy = False
+            self.worker = None
             self.remaining = LIFETIME_MS * 3  # give time to read
             if not first[0]:
                 self.saved += 1
                 self._set_actions([detect.Action("Copy answer", "copy", self.result.text().strip())])
                 self.footer.setText(f"{KEY}1 copies the answer")
+            elif self.actions and self.actions[0].kind == "stop":  # finished with no text and no error
+                self._set_actions([])
+                self.result.setText("No answer came back. Try again, or pick another model in AI settings.")
 
         def on_fail(msg):
             first[0] = True  # nothing worth copying
             self.result.setText(msg)
+            self._set_actions([])  # drop the Stop button: nothing is running any more
             self.footer.setText("Local actions still work without AI")
             self.adjustSize()
             self._place()
@@ -502,7 +534,14 @@ def main():
         # .toml has no default app on most computers, so open the plain-text editor directly
         subprocess.Popen(["open", "-t", detect.CUSTOM_PATH] if MAC else ["notepad.exe", detect.CUSTOM_PATH])
     menu.addAction("Custom actions…", edit_custom)
-    menu.addAction("Quit", app.quit)
+    def quit_now():
+        card.cancel_ai()
+        card._hotkeys(False)
+        tray.hide()
+        # hard exit: never wait on an AI request that is still loading or streaming; the OS frees everything else
+        os._exit(0)
+    menu.addSeparator()
+    menu.addAction("Quit Clipwise", quit_now)
     tray.setContextMenu(menu)
     tray.setToolTip("Clipwise")
     tray.show()
