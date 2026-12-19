@@ -181,6 +181,7 @@ An assistant that's slow or interrupts for nothing gets uninstalled within a day
 ## Troubleshooting
 | Problem | Fix |
 |---|---|
+| Can't find the C icon | Windows hides tray icons under the **^** arrow by the clock: drag it onto the taskbar to keep it visible. Or open settings directly: `python app.py --settings` |
 | No card appears | Check the Clipwise menu says **Pause** (not Resume). Copies from password managers are ignored on purpose, and so is text that only looks like a password. |
 | Alt+1 / ⌥1 does nothing | Another app may own that shortcut while the card is up. Click the button instead. |
 | "Set up AI first" | Only AI actions need setup: **Clipwise menu → AI settings…** |

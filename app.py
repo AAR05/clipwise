@@ -486,6 +486,8 @@ def main():
     if MAC:  # menu-bar app: no Dock icon, no app menu
         from AppKit import NSApplication
         NSApplication.sharedApplication().setActivationPolicy_(1)  # NSApplicationActivationPolicyAccessory
+    if "--settings" in sys.argv:  # open AI settings without hunting for the tray / menu-bar icon
+        sys.exit(Settings().exec() and 0)
     detect.refresh_rates()
     threading.Thread(target=detect.warm_dates, daemon=True).start()
 
